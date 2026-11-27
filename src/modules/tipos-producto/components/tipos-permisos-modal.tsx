@@ -8,7 +8,7 @@ import { Modal } from "@/components/ui/modal";
 import { ConfirmDialog } from "@/components/ui/modal/ConfirmDialog";
 import { ToastNotification } from "@/components/ui/toast/ToastNotification";
 import { useTiposPermisos } from "../hooks/use-tipos-permisos";
-import { contarPermisos, PERMISOS_TIPO } from "../utils/tipo-permisos";
+import { contarPermisos, PERMISOS_TIPO, textoProductos } from "../utils/tipo-permisos";
 
 export function TiposPermisosModal({
   onClose,
@@ -32,7 +32,7 @@ export function TiposPermisosModal({
 
   // Escape también llega aquí con un diálogo encima: ese diálogo es el que debe cerrarse.
   function cerrar() {
-    if (ocupado || arbol.pendiente || confirmarCierre) return;
+    if (ocupado || arbol.pendiente || arbol.porEliminar || confirmarCierre) return;
     if (arbol.hayBorradores) setConfirmarCierre(true);
     else onClose();
   }
@@ -45,8 +45,13 @@ export function TiposPermisosModal({
             <h4 className="text-lg font-bold text-gray-900 dark:text-white mb-1">
               Permisos de tipos de producto
             </h4>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Define qué permite cada tipo. Los productos existentes no se modifican al guardar.
+            <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+              Cada tipo define cómo se comportan sus productos: si se venden, si se preparan con
+              receta, a qué estación se envían y si admiten stock inicial. Los cambios se aplican al
+              crear o editar productos; los que ya existen no se modifican al guardar.
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+              Solo puedes eliminar un tipo que no tenga productos asociados.
             </p>
           </div>
 
@@ -77,6 +82,13 @@ export function TiposPermisosModal({
               {arbol.nodos.map(({ tipo, actual, modificado }) => {
                 const abierto = !colapsados.has(tipo.id);
                 const guardando = arbol.savingId === tipo.id;
+                const total = tipo.total_productos ?? 0;
+                const activos = tipo.productos_activos ?? total;
+                const deBaja = total - activos;
+                const tituloProductos =
+                  deBaja > 0
+                    ? `${textoProductos(activos)} activos y ${deBaja} dado(s) de baja`
+                    : undefined;
                 return (
                   <li key={tipo.id}>
                     <div className="flex items-center gap-2">
@@ -95,9 +107,34 @@ export function TiposPermisosModal({
                         <span className="truncate text-sm font-semibold text-gray-800 dark:text-white/90">
                           {tipo.nombre}
                         </span>
-                        <span className="ml-auto shrink-0 text-xs text-gray-500 dark:text-gray-400">
-                          {contarPermisos(actual)} de {PERMISOS_TIPO.length}
+                        <span
+                          title={tituloProductos}
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                            total > 0
+                              ? "bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400"
+                              : "bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400"
+                          }`}
+                        >
+                          {textoProductos(activos)}
+                          {deBaja > 0 ? ` (+${deBaja} de baja)` : ""}
                         </span>
+                        <span className="ml-auto shrink-0 text-xs text-gray-500 dark:text-gray-400">
+                          {contarPermisos(actual)} de {PERMISOS_TIPO.length} permisos
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Eliminar tipo ${tipo.nombre}`}
+                        title={
+                          total > 0
+                            ? `No se puede eliminar: ${textoProductos(total).toLowerCase()} lo usan`
+                            : `Eliminar tipo ${tipo.nombre}`
+                        }
+                        disabled={ocupado || total > 0}
+                        onClick={() => arbol.pedirEliminar(tipo)}
+                        className="shrink-0 rounded-lg p-2 text-gray-400 hover:bg-error-50 hover:text-error-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-gray-400 dark:hover:bg-error-500/15"
+                      >
+                        <Icon name="mdi:trash-can-outline" size={18} />
                       </button>
                       {modificado && (
                         <Button
@@ -117,7 +154,7 @@ export function TiposPermisosModal({
                         id={`permisos_tipo_${tipo.id}`}
                         className="ml-[17px] mb-2 space-y-2.5 border-l border-gray-200 py-1.5 pl-5 dark:border-gray-700"
                       >
-                        {PERMISOS_TIPO.map(({ clave, etiqueta }) => {
+                        {PERMISOS_TIPO.map(({ clave, etiqueta, ayuda }) => {
                           const bloqueado = clave === "permite_stock_inicial" && actual.requiere_receta;
                           return (
                             <li
@@ -131,6 +168,9 @@ export function TiposPermisosModal({
                                 disabled={ocupado || bloqueado}
                                 onChange={(activo) => arbol.cambiar(tipo, clave, activo)}
                               />
+                              <p className="mt-0.5 pl-8 text-xs leading-snug text-gray-500 dark:text-gray-400">
+                                {ayuda}
+                              </p>
                             </li>
                           );
                         })}
@@ -159,6 +199,16 @@ export function TiposPermisosModal({
         title={`¿Guardar permisos de ${arbol.pendiente?.tipo.nombre ?? ""}?`}
         description={arbol.pendiente?.avisos.join(" ") ?? ""}
         confirmText="Guardar de todos modos"
+      />
+      <ConfirmDialog
+        isOpen={arbol.porEliminar !== null}
+        onClose={arbol.cancelarEliminar}
+        onConfirm={arbol.confirmarEliminar}
+        isLoading={ocupado}
+        variant="danger"
+        title={`¿Eliminar el tipo ${arbol.porEliminar?.nombre ?? ""}?`}
+        description="No tiene productos asociados. Se eliminará de forma permanente y ya no podrás elegirlo al crear productos."
+        confirmText="Eliminar"
       />
       <ConfirmDialog
         isOpen={confirmarCierre}

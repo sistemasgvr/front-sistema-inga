@@ -5,12 +5,38 @@ import type {
 
 export type PermisoTipoClave = keyof PermisosTipoProducto;
 
-export const PERMISOS_TIPO: readonly { clave: PermisoTipoClave; etiqueta: string }[] = [
-  { clave: "permite_venta", etiqueta: "Permite venta" },
-  { clave: "requiere_receta", etiqueta: "Requiere receta" },
-  { clave: "requiere_estacion", etiqueta: "Requiere estación" },
-  { clave: "permite_stock_inicial", etiqueta: "Permite stock inicial" },
+export const PERMISOS_TIPO: readonly {
+  clave: PermisoTipoClave;
+  etiqueta: string;
+  ayuda: string;
+}[] = [
+  {
+    clave: "permite_venta",
+    etiqueta: "Permite venta",
+    ayuda: "Sus productos pueden tener precio y aparecer en la carta y en los pedidos.",
+  },
+  {
+    clave: "requiere_receta",
+    etiqueta: "Requiere receta",
+    ayuda: "Se preparan con insumos: al venderlos se descuentan los ingredientes de su receta.",
+  },
+  {
+    clave: "requiere_estacion",
+    etiqueta: "Requiere estación",
+    ayuda: "Al pedirlos se envían a una estación (cocina, bar) para imprimir la comanda.",
+  },
+  {
+    clave: "permite_stock_inicial",
+    etiqueta: "Permite stock inicial",
+    ayuda: "Se puede registrar su stock al crearlos. No aplica si requieren receta.",
+  },
 ];
+
+/** "Sin productos", "1 producto", "12 productos". */
+export function textoProductos(total: number) {
+  if (total === 0) return "Sin productos";
+  return total === 1 ? "1 producto" : `${total} productos`;
+}
 
 export function extraerPermisos(tipo: PermisosTipoProducto): PermisosTipoProducto {
   return {

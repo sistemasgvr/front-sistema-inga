@@ -1,4 +1,4 @@
-import { apiGet, apiPatch, apiPost } from "@/shared/api/api-client";
+import { apiDelete, apiGet, apiPatch, apiPost } from "@/shared/api/api-client";
 import type {
   ImpactoTipoProducto,
   PermisosTipoProducto,
@@ -14,6 +14,9 @@ export function getImpactoTipoProducto(id: number) {
 }
 export function updatePermisosTipoProducto(id: number, permisos: PermisosTipoProducto) {
   return apiPatch<TipoProducto>(`/tipos-producto/${id}/permisos`, permisos);
+}
+export function deleteTipoProducto(id: number) {
+  return apiDelete<{ id: number; nombre: string }>(`/tipos-producto/${id}`);
 }
 export function createTipoProducto(values: TipoProductoFormValues) {
   return apiPost<TipoProducto>("/tipos-producto", {
