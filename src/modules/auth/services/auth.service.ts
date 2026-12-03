@@ -15,11 +15,17 @@ export async function login(
     const data = await apiPost<{
       token: string;
       usuario: AuthUser;
-    }>("/auth/login", {
-      email: credentials.email.trim(),
-      password: credentials.password,
-      rememberMe: Boolean(credentials.rememberMe),
-    });
+    }>(
+      "/auth/login",
+      credentials.metodo === "pin"
+        ? // El PIN identifica al usuario: no se envía correo.
+          { pin: credentials.password, rememberMe: Boolean(credentials.rememberMe) }
+        : {
+            email: credentials.email.trim(),
+            password: credentials.password,
+            rememberMe: Boolean(credentials.rememberMe),
+          },
+    );
 
     if (typeof window !== "undefined" && data?.token) {
       // localStorage se lee primero: una sesión anterior ahí taparía a la nueva.

@@ -78,7 +78,7 @@ export function ProductoFormModal({
   const [intentoGuardar, setIntentoGuardar] = useState(false);
 
   const [values, setValues] = useState<ProductoFormValues>({
-    id_subcategoria: 0,
+    id_subcategoria: null,
     id_unidad_medida: 0,
     id_estacion: null,
     id_almacen_stock: null,
@@ -95,7 +95,7 @@ export function ProductoFormModal({
 
   const clasificacion = useProductoClasificacion(async (id) => {
     setSelectedCategoriaId(id);
-    setValues(p => ({ ...p, id_subcategoria: 0 }));
+    setValues(p => ({ ...p, id_subcategoria: null }));
     await cat.categorias.load();
   }, async (id) => {
     await cat.subcategorias.load();
@@ -129,7 +129,7 @@ export function ProductoFormModal({
       setSelectedCategoriaId(catId);
 
       setValues({
-        id_subcategoria: producto.id_subcategoria,
+        id_subcategoria: producto.id_subcategoria ?? null,
         id_unidad_medida: producto.id_unidad_medida,
         id_estacion: producto.id_estacion ?? null,
         id_almacen_stock: producto.id_almacen_stock ?? null,
@@ -146,18 +146,13 @@ export function ProductoFormModal({
       setCostoReceta(Number(producto.costo_receta_calculado) || 0);
       setImagePreview(producto.imagen_url || null);
     } else {
-      const firstCatId = categorias[0]?.id ?? null;
-      setSelectedCategoriaId(firstCatId);
-
-      const subFilt = firstCatId
-        ? subcategorias.filter((s) => s.id_categoria === firstCatId)
-        : subcategorias;
+      setSelectedCategoriaId(null);
 
       const defaultTipo = 0;
 
       setValues({
-        id_subcategoria: subFilt[0]?.id ?? subcategorias[0]?.id ?? 0,
-        id_unidad_medida: unidades[0]?.id ?? 0,
+        id_subcategoria: null,
+        id_unidad_medida: 0,
         id_estacion: estaciones[0]?.id ?? null,
         id_almacen_stock: almacenes[0]?.id ?? null,
         nombre: "",
@@ -261,8 +256,8 @@ export function ProductoFormModal({
       notifyError("El nombre del producto es obligatorio.");
       return;
     }
-    if (!values.id_subcategoria) {
-      notifyError("Selecciona una subcategoría.");
+    if (!selectedCategoriaId) {
+      notifyError("Selecciona una categoría.");
       return;
     }
     if (!values.id_unidad_medida) {
@@ -289,6 +284,8 @@ export function ProductoFormModal({
       const payload = aplicarReglasTipo(
         {
           ...values,
+          id_categoria: selectedCategoriaId,
+          id_subcategoria: values.id_subcategoria || null,
           imagen_url: finalImageUrl,
         },
         tipoSeleccionado,
@@ -310,10 +307,13 @@ export function ProductoFormModal({
     value: String(cat.id),
     label: cat.nombre,
   }));
-  const subcategoriaOptions = filteredSubcategorias.map((sub) => ({
-    value: String(sub.id),
-    label: sub.nombre,
-  }));
+  const subcategoriaOptions = [
+    { value: "", label: "Sin subcategoría" },
+    ...filteredSubcategorias.map((sub) => ({
+      value: String(sub.id),
+      label: sub.nombre,
+    })),
+  ];
 
   const unidadOptions = unidades.map((u) => ({
     value: String(u.id),
@@ -489,6 +489,7 @@ export function ProductoFormModal({
             <Label>Unidad de Medida Base *</Label>
             <Select
               options={unidadOptions}
+              searchableThreshold={0}
               onOpen={() => void cat.unidades.load()}
               isLoading={cat.unidades.isLoading}
               loadError={cat.unidades.error}
@@ -524,6 +525,7 @@ export function ProductoFormModal({
               <div className="min-w-0 flex-1">
                 <Select
                   options={categoriaOptions}
+                  searchableThreshold={0}
                   onOpen={() => void cat.categorias.load()}
                   isLoading={cat.categorias.isLoading}
                   loadError={cat.categorias.error}
@@ -536,7 +538,7 @@ export function ProductoFormModal({
                     const catId = val ? Number(val) : null;
 
                     setSelectedCategoriaId(catId);
-                    setValues((p) => ({ ...p, id_subcategoria: 0 }));
+                    setValues((p) => ({ ...p, id_subcategoria: null }));
                   }}
                 />
               </div>
@@ -551,11 +553,12 @@ export function ProductoFormModal({
           </div>
 
           <div>
-            <Label>Subcategoría *</Label>
+            <Label>Subcategoría</Label>
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
                 <Select
                   options={subcategoriaOptions}
+                  searchableThreshold={0}
                   onOpen={() => void cat.subcategorias.load()}
                   isLoading={cat.subcategorias.isLoading}
                   loadError={cat.subcategorias.error}
@@ -565,21 +568,21 @@ export function ProductoFormModal({
                   placeholder={
                     !selectedCategoriaId
                       ? "Seleccione una categoría primero"
-                      : "Seleccione subcategoría"
+                      : "Sin subcategoría (opcional)"
                   }
                   disabled={isSaving || !selectedCategoriaId}
                   onChange={(val) =>
-                    setValues((p) => ({ ...p, id_subcategoria: Number(val) }))
+                    setValues((p) => ({ ...p, id_subcategoria: val ? Number(val) : null }))
                   }
                   // Se avisa al elegir la categoría, no recién al guardar.
-                  error={(intentoGuardar || !!selectedCategoriaId) && !values.id_subcategoria}
+                /*   error={(intentoGuardar || !!selectedCategoriaId) && !values.id_subcategoria}
                   hint={
                     values.id_subcategoria
                       ? undefined
                       : !selectedCategoriaId
                         ? "Obligatoria. Primero elige la categoría."
                         : "Obligatoria. Elige una subcategoría para poder guardar."
-                  }
+                  } */
                 />
               </div>
               {clasificacion.canSubcategory && (

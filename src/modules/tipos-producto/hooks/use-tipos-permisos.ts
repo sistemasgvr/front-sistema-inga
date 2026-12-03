@@ -4,6 +4,7 @@ import { useToast } from "@/components/ui/toast/ToastContext";
 import {
   deleteTipoProducto,
   getImpactoTipoProducto,
+  renameTipoProducto,
   updatePermisosTipoProducto,
 } from "../services/tipos-producto.service";
 import type {
@@ -39,6 +40,8 @@ export function useTiposPermisos(onUpdated: () => void) {
   const [error, setError] = useState<string | null>(null);
   const [pendiente, setPendiente] = useState<CambioPendiente | null>(null);
   const [porEliminar, setPorEliminar] = useState<TipoProducto | null>(null);
+  /** Tipo cuyo nombre se está editando y el texto escrito. */
+  const [edicion, setEdicion] = useState<{ id: number; nombre: string } | null>(null);
 
   const nodos = catalogo.options.map((tipo) => {
     const original = guardados[tipo.id] ?? extraerPermisos(tipo);
@@ -99,14 +102,42 @@ export function useTiposPermisos(onUpdated: () => void) {
     }
   }
 
-  /** El backend vuelve a comprobar que ningún producto use el tipo antes de borrarlo. */
+  async function guardarNombre() {
+    if (!edicion || savingId !== null) return;
+    const tipo = catalogo.options.find((t) => t.id === edicion.id);
+    const nombre = edicion.nombre.trim();
+    if (!tipo) return;
+    if (!nombre) {
+      setError("El nombre del tipo es obligatorio.");
+      return;
+    }
+    if (nombre === tipo.nombre) {
+      setEdicion(null);
+      return;
+    }
+    setSavingId(tipo.id);
+    setError(null);
+    try {
+      await renameTipoProducto(tipo.id, nombre);
+      setEdicion(null);
+      toast("success", "Tipo actualizado", `«${tipo.nombre}» ahora se llama «${nombre}».`);
+      await catalogo.load();
+      onUpdated();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo cambiar el nombre.");
+    } finally {
+      setSavingId(null);
+    }
+  }
+
+  /** El backend vuelve a comprobar que ningún producto activo use el tipo. */
   async function confirmarEliminar() {
     const tipo = porEliminar;
     if (!tipo || savingId !== null) return;
     setSavingId(tipo.id);
     setError(null);
     try {
-      await deleteTipoProducto(tipo.id);
+      const resultado = await deleteTipoProducto(tipo.id);
       const quitar = (actuales: Permisos) => {
         const resto = { ...actuales };
         delete resto[tipo.id];
@@ -114,7 +145,11 @@ export function useTiposPermisos(onUpdated: () => void) {
       };
       setGuardados(quitar);
       setBorradores(quitar);
-      toast("success", "Tipo eliminado", `Se eliminó el tipo ${tipo.nombre}.`);
+      if (resultado?.dado_de_baja) {
+        toast("success", "Tipo dado de baja", `El tipo ${tipo.nombre} ya no se podrá elegir en productos nuevos.`);
+      } else {
+        toast("success", "Tipo eliminado", `Se eliminó el tipo ${tipo.nombre}.`);
+      }
       await catalogo.load();
       onUpdated();
     } catch (cause) {
@@ -131,6 +166,14 @@ export function useTiposPermisos(onUpdated: () => void) {
     pedirEliminar: (tipo: TipoProducto) => setPorEliminar(tipo),
     cancelarEliminar: () => setPorEliminar(null),
     confirmarEliminar,
+    edicion,
+    editarNombre: (tipo: TipoProducto) => {
+      setError(null);
+      setEdicion({ id: tipo.id, nombre: tipo.nombre });
+    },
+    escribirNombre: (nombre: string) => setEdicion((e) => (e ? { ...e, nombre } : e)),
+    cancelarNombre: () => setEdicion(null),
+    guardarNombre,
     isLoading: catalogo.isLoading,
     loadError: catalogo.error,
     recargar: catalogo.load,

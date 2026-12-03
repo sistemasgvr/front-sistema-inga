@@ -23,6 +23,7 @@ import type {
   ProductoItem,
   ProductoFormValues,
   ProductoStatusFilter,
+  OrdenProductos,
   ProductosResumen,
   UnidadMedidaItem,
   UnidadConversionItem,
@@ -46,6 +47,13 @@ export function useProductos() {
   const [tipoFiltro, setTipoFiltro] = useEstadoPersistente<number | undefined>("productos.tipoFiltro", undefined);
   const [categoriaFiltro, setCategoriaFiltro] = useEstadoPersistente<number | undefined>("productos.categoriaFiltro", undefined);
   const [subcategoriaFiltro, setSubcategoriaFiltro] = useEstadoPersistente<number | undefined>("productos.subcategoriaFiltro", undefined);
+  const [orden, setOrden] = useEstadoPersistente<OrdenProductos | undefined>("productos.orden", undefined);
+
+  /** Recientes → A-Z → Z-A → recientes; vuelve a la primera página. */
+  function cambiarOrden() {
+    setOrden((actual) => (actual === undefined ? "asc" : actual === "asc" ? "desc" : undefined));
+    setPagina(1);
+  }
 
   /**
    * Cambiar de categoría vuelve a pedir al backend y limpia la subcategoría:
@@ -221,6 +229,7 @@ export function useProductos() {
         tipo_producto: tipoFiltro,
         id_categoria: categoriaFiltro,
         id_subcategoria: subcategoriaFiltro,
+        orden,
       });
       setRegistros(result.registros ?? []);
       setTotal(result.total ?? 0);
@@ -230,7 +239,7 @@ export function useProductos() {
     } finally {
       setIsLoading(false);
     }
-  }, [debouncedSearch, pagina, pageSize, estadoFiltro, tipoFiltro, categoriaFiltro, subcategoriaFiltro, hasLoadedSession, currentUser, toast]);
+  }, [debouncedSearch, pagina, pageSize, estadoFiltro, tipoFiltro, categoriaFiltro, subcategoriaFiltro, orden, hasLoadedSession, currentUser, toast]);
 
   useEffect(() => {
     void loadProductos();
@@ -458,6 +467,8 @@ export function useProductos() {
     handleFilterCategoria,
     handleFilterSubcategoria,
     limpiarFiltrosCatalogo,
+    orden,
+    cambiarOrden,
     resumen,
     unidades,
     conversiones,

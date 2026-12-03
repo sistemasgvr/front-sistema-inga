@@ -124,8 +124,8 @@ export function UserFormModal({
       notifyError("Asigna al menos una sucursal en la que trabaja el usuario.");
       return;
     }
-    if (values.pin && (values.pin.length < 4 || values.pin.length > 10)) {
-      notifyError("El PIN debe tener entre 4 y 10 caracteres.");
+    if (values.pin && !/^\d{4,6}$/.test(values.pin)) {
+      notifyError("El PIN debe tener de 4 a 6 dígitos numéricos.");
       return;
     }
     try {
@@ -244,9 +244,16 @@ export function UserFormModal({
             id="pin"
             type="password"
             value={values.pin}
+            maxLength={6}
+            placeholder={user ? "Dejar vacío para no cambiarlo" : "4 a 6 dígitos"}
             disabled={isSaving}
-            onChange={(e) => setValues((p) => ({ ...p, pin: e.target.value }))}
+            onChange={(e) =>
+              setValues((p) => ({ ...p, pin: e.target.value.replace(/\D/g, "") }))
+            }
           />
+          <p className="mt-1 text-xs text-gray-500">
+            Permite ingresar sin correo. Debe ser único entre usuarios.
+          </p>
         </div>
       </div>
       <div>

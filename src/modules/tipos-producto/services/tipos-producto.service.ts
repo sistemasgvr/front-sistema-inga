@@ -15,8 +15,12 @@ export function getImpactoTipoProducto(id: number) {
 export function updatePermisosTipoProducto(id: number, permisos: PermisosTipoProducto) {
   return apiPatch<TipoProducto>(`/tipos-producto/${id}/permisos`, permisos);
 }
+export function renameTipoProducto(id: number, nombre: string) {
+  return apiPatch<TipoProducto>(`/tipos-producto/${id}/nombre`, { nombre: nombre.trim() });
+}
+/** dado_de_baja: lo usaban productos dados de baja y quedó inactivo en vez de borrarse. */
 export function deleteTipoProducto(id: number) {
-  return apiDelete<{ id: number; nombre: string }>(`/tipos-producto/${id}`);
+  return apiDelete<{ id: number; nombre: string; dado_de_baja?: boolean }>(`/tipos-producto/${id}`);
 }
 export function createTipoProducto(values: TipoProductoFormValues) {
   return apiPost<TipoProducto>("/tipos-producto", {

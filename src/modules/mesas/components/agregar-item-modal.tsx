@@ -298,6 +298,7 @@ function CartaContent({
               <div>
                 <Label>Categoría</Label>
                 <Select
+                  searchableThreshold={0}
                   options={[
                     { value: "", label: "Todas las categorías" },
                     ...categorias.options.map((c) => ({
@@ -689,6 +690,7 @@ function SubcategoriaSelect({
   const opciones = useLazyOptions(loader);
   return (
     <Select
+      searchableThreshold={0}
       disabled={!idCategoria}
       defaultValue={value}
       options={[
@@ -725,7 +727,8 @@ function ProductoCartaCard({
       className={`flex min-h-36 flex-col rounded-xl border p-4 text-left transition-colors ${selected ? "border-brand-500 bg-brand-50 dark:bg-brand-500/10" : "border-gray-200 bg-white hover:border-brand-300 dark:border-gray-700 dark:bg-gray-900"}`}
     >
       <span className="mb-2 text-xs text-gray-500">
-        {producto.nombre_categoria} · {producto.nombre_subcategoria}
+        {producto.nombre_categoria}
+        {producto.nombre_subcategoria ? ` · ${producto.nombre_subcategoria}` : ""}
       </span>
       <span className="font-semibold text-gray-900 dark:text-white">
         {producto.nombre}

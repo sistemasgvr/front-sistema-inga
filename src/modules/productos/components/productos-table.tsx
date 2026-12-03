@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components
 import { Modal } from "@/components/ui/modal";
 import { Icon } from "@/components/ui/icon";
 import { useState } from "react";
-import type { ProductoItem } from "../types/productos.types";
+import type { OrdenProductos, ProductoItem } from "../types/productos.types";
 
 type ProductosTableProps = {
   productos: ProductoItem[];
@@ -16,7 +16,22 @@ type ProductosTableProps = {
   onToggleDisponibilidad: (id: number) => void;
   onToggleStatus: (prod: ProductoItem) => void;
   onManageReceta: (prod: ProductoItem) => void;
+  /** Orden por nombre (sin valor: más recientes primero) y cómo cambiarlo. */
+  orden?: OrdenProductos;
+  onCambiarOrden: () => void;
 };
+
+const ORDEN_ICONO = {
+  recientes: "mdi:sort",
+  asc: "mdi:sort-alphabetical-ascending",
+  desc: "mdi:sort-alphabetical-descending",
+} as const;
+
+const ORDEN_TITULO = {
+  recientes: "Más recientes primero. Clic para ordenar de A a Z.",
+  asc: "De A a Z. Clic para ordenar de Z a A.",
+  desc: "De Z a A. Clic para volver a más recientes primero.",
+} as const;
 
 
 export function ProductosTable({
@@ -27,6 +42,8 @@ export function ProductosTable({
   onToggleDisponibilidad,
   onToggleStatus,
   onManageReceta,
+  orden,
+  onCambiarOrden,
 }: ProductosTableProps) {
   const safeProductos = Array.isArray(productos) ? productos : [];
   const [selectedImage, setSelectedImage] = useState<{ url: string; nombre: string } | null>(null);
@@ -39,7 +56,18 @@ export function ProductosTable({
             <Table>
               <TableHeader className="border-b border-gray-100 bg-gray-50/50 dark:border-white/[0.05] dark:bg-gray-900/20">
                 <TableRow>
-                  <TableCell isHeader className="px-5 py-3.5 text-start text-xs font-semibold text-gray-600 uppercase dark:text-gray-300">Producto</TableCell>
+                  <TableCell isHeader className="px-5 py-3.5 text-start text-xs font-semibold text-gray-600 uppercase dark:text-gray-300">
+                    <button
+                      type="button"
+                      onClick={onCambiarOrden}
+                      className={`inline-flex items-center gap-1.5 uppercase hover:text-brand-600 dark:hover:text-brand-400 ${orden ? "text-brand-600 dark:text-brand-400" : ""}`}
+                      title={ORDEN_TITULO[orden ?? "recientes"]}
+                      aria-label={`Ordenar productos: ${ORDEN_TITULO[orden ?? "recientes"]}`}
+                    >
+                      Producto
+                      <Icon name={ORDEN_ICONO[orden ?? "recientes"]} size={16} />
+                    </button>
+                  </TableCell>
                   <TableCell isHeader className="px-5 py-3.5 text-start text-xs font-semibold text-gray-600 uppercase dark:text-gray-300">Subcategoría</TableCell>
                   <TableCell isHeader className="px-5 py-3.5 text-center text-xs font-semibold text-gray-600 uppercase dark:text-gray-300">Tipo</TableCell>
                   <TableCell isHeader className="px-5 py-3.5 text-end text-xs font-semibold text-gray-600 uppercase dark:text-gray-300">Costo</TableCell>

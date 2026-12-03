@@ -21,6 +21,8 @@ export function TiposPermisosModal({
   const [colapsados, setColapsados] = useState<ReadonlySet<number>>(new Set());
   const [confirmarCierre, setConfirmarCierre] = useState(false);
   const ocupado = arbol.savingId !== null;
+  /** Lo usan productos dados de baja: no se borra, se da de baja. */
+  const bajaLogica = (arbol.porEliminar?.total_productos ?? 0) > 0;
 
   function alternar(id: number) {
     setColapsados((actuales) => {
@@ -33,6 +35,10 @@ export function TiposPermisosModal({
   // Escape también llega aquí con un diálogo encima: ese diálogo es el que debe cerrarse.
   function cerrar() {
     if (ocupado || arbol.pendiente || arbol.porEliminar || confirmarCierre) return;
+    if (arbol.edicion) {
+      arbol.cancelarNombre();
+      return;
+    }
     if (arbol.hayBorradores) setConfirmarCierre(true);
     else onClose();
   }
@@ -51,7 +57,9 @@ export function TiposPermisosModal({
               crear o editar productos; los que ya existen no se modifican al guardar.
             </p>
             <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-              Solo puedes eliminar un tipo que no tenga productos asociados.
+              Usa el lápiz para cambiar el nombre. Solo puedes eliminar un tipo que no tenga
+              productos activos; si lo usan productos dados de baja, se da de baja en lugar de
+              borrarse.
             </p>
           </div>
 
@@ -92,6 +100,50 @@ export function TiposPermisosModal({
                 return (
                   <li key={tipo.id}>
                     <div className="flex items-center gap-2">
+                      {arbol.edicion?.id === tipo.id ? (
+                        <form
+                          className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            void arbol.guardarNombre();
+                          }}
+                        >
+                          <input
+                            autoFocus
+                            aria-label={`Nuevo nombre del tipo ${tipo.nombre}`}
+                            value={arbol.edicion.nombre}
+                            maxLength={150}
+                            disabled={ocupado}
+                            onChange={(e) => arbol.escribirNombre(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Escape") {
+                                e.stopPropagation();
+                                arbol.cancelarNombre();
+                              }
+                            }}
+                            className="h-9 min-w-0 flex-1 rounded-lg border border-gray-300 bg-transparent px-3 text-sm font-semibold text-gray-800 focus:border-brand-300 focus:ring-3 focus:ring-brand-500/10 focus:outline-hidden dark:border-gray-700 dark:text-white/90"
+                          />
+                          <button
+                            type="submit"
+                            disabled={ocupado}
+                            aria-label="Guardar nombre"
+                            title="Guardar nombre"
+                            className="shrink-0 rounded-lg p-2 text-success-600 hover:bg-success-50 disabled:opacity-40 dark:hover:bg-success-500/15"
+                          >
+                            <Icon name={guardando ? "mdi:loading" : "mdi:check"} size={18} className={guardando ? "animate-spin" : undefined} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={ocupado}
+                            onClick={arbol.cancelarNombre}
+                            aria-label="Cancelar edición"
+                            title="Cancelar"
+                            className="shrink-0 rounded-lg p-2 text-gray-400 hover:bg-gray-100 disabled:opacity-40 dark:hover:bg-white/5"
+                          >
+                            <Icon name="mdi:close" size={18} />
+                          </button>
+                        </form>
+                      ) : (
                       <button
                         type="button"
                         aria-expanded={abierto}
@@ -122,15 +174,30 @@ export function TiposPermisosModal({
                           {contarPermisos(actual)} de {PERMISOS_TIPO.length} permisos
                         </span>
                       </button>
+                      )}
+                      {arbol.edicion?.id !== tipo.id && (
+                        <button
+                          type="button"
+                          aria-label={`Editar nombre del tipo ${tipo.nombre}`}
+                          title="Editar nombre"
+                          disabled={ocupado || arbol.edicion !== null}
+                          onClick={() => arbol.editarNombre(tipo)}
+                          className="shrink-0 rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent dark:hover:bg-white/5"
+                        >
+                          <Icon name="mdi:pencil-outline" size={18} />
+                        </button>
+                      )}
                       <button
                         type="button"
                         aria-label={`Eliminar tipo ${tipo.nombre}`}
                         title={
-                          total > 0
-                            ? `No se puede eliminar: ${textoProductos(total).toLowerCase()} lo usan`
-                            : `Eliminar tipo ${tipo.nombre}`
+                          activos > 0
+                            ? `No se puede eliminar: ${textoProductos(activos).toLowerCase()} activo(s) lo usan`
+                            : deBaja > 0
+                              ? `Dar de baja el tipo ${tipo.nombre} (solo lo usan productos dados de baja)`
+                              : `Eliminar tipo ${tipo.nombre}`
                         }
-                        disabled={ocupado || total > 0}
+                        disabled={ocupado || activos > 0}
                         onClick={() => arbol.pedirEliminar(tipo)}
                         className="shrink-0 rounded-lg p-2 text-gray-400 hover:bg-error-50 hover:text-error-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-gray-400 dark:hover:bg-error-500/15"
                       >
@@ -206,9 +273,17 @@ export function TiposPermisosModal({
         onConfirm={arbol.confirmarEliminar}
         isLoading={ocupado}
         variant="danger"
-        title={`¿Eliminar el tipo ${arbol.porEliminar?.nombre ?? ""}?`}
-        description="No tiene productos asociados. Se eliminará de forma permanente y ya no podrás elegirlo al crear productos."
-        confirmText="Eliminar"
+        title={
+          bajaLogica
+            ? `¿Dar de baja el tipo ${arbol.porEliminar?.nombre ?? ""}?`
+            : `¿Eliminar el tipo ${arbol.porEliminar?.nombre ?? ""}?`
+        }
+        description={
+          bajaLogica
+            ? "Solo lo usan productos dados de baja. El tipo quedará inactivo y ya no podrás elegirlo al crear productos; si reactivas uno de esos productos, su tipo se reactiva con él."
+            : "No tiene productos asociados. Se eliminará de forma permanente y ya no podrás elegirlo al crear productos."
+        }
+        confirmText={bajaLogica ? "Dar de baja" : "Eliminar"}
       />
       <ConfirmDialog
         isOpen={confirmarCierre}

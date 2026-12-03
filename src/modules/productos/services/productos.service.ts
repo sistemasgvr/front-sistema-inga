@@ -46,6 +46,7 @@ export async function listProductos(
         tipo_producto: params.tipo_producto || undefined,
         id_subcategoria: params.id_subcategoria || undefined,
         id_categoria: params.id_categoria || undefined,
+        orden: params.orden || undefined,
       },
       signal,
     },

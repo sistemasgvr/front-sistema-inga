@@ -37,6 +37,8 @@ export function ProductosView() {
     subcategoriaFiltro,
     handleFilterCategoria,
     handleFilterSubcategoria,
+    orden,
+    cambiarOrden,
     resumen,
     unidades,
     categorias,
@@ -225,6 +227,8 @@ export function ProductosView() {
         onToggleDisponibilidad={handleToggleDisponibilidad}
         onToggleStatus={openConfirmModal}
         onManageReceta={openRecetasModal}
+        orden={orden}
+        onCambiarOrden={cambiarOrden}
       />
 
       <div className="mt-5">

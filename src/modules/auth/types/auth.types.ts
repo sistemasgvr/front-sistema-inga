@@ -1,6 +1,12 @@
+/** Forma de autenticarse en el login: contraseña o PIN del usuario. */
+export type LoginMetodo = "password" | "pin";
+
 export type LoginCredentials = {
+  /** No se usa con PIN: el PIN identifica al usuario. */
   email: string;
+  /** Contraseña o PIN, según `metodo`. */
   password: string;
+  metodo?: LoginMetodo;
   rememberMe?: boolean;
 };
 
@@ -61,5 +67,6 @@ export type LoginResult = LoginSuccess | LoginFailure;
 export type LoginFormErrors = {
   email?: string;
   password?: string;
+  pin?: string;
   form?: string;
 };

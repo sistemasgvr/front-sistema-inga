@@ -101,8 +101,8 @@ export type ProductoOption = {
   disponible_venta: boolean;
   tipo_producto: number;
   permite_venta: boolean;
-  id_subcategoria: number;
-  nombre_subcategoria: string;
+  id_subcategoria: number | null;
+  nombre_subcategoria: string | null;
   controla_stock: boolean;
   simbolo_unidad?: string;
   stock_actual?: number | null;

@@ -2,8 +2,8 @@ export type ProductoStatus = 1 | 0;
 
 export type ProductoItem = {
   id: number;
-  id_subcategoria: number;
-  nombre_subcategoria?: string;
+  id_subcategoria: number | null;
+  nombre_subcategoria?: string | null;
   id_categoria?: number;
   nombre_categoria?: string;
   id_unidad_medida: number;
@@ -73,7 +73,9 @@ export type ProductoFormValues = {
   stock_inicial?: number;
   stock_minimo?: number;
   costo_inicial?: number;
-  id_subcategoria: number;
+  id_categoria?: number | null;
+  /** Opcional: null deja el producto sin subcategoría. */
+  id_subcategoria: number | null;
   id_unidad_medida: number;
   id_estacion?: number | null;
   id_almacen_stock?: number | null;
@@ -104,7 +106,12 @@ export type ListProductosParams = {
   tipo_producto?: number;
   id_subcategoria?: number;
   id_categoria?: number;
+  /** Orden por nombre; sin valor, más recientes primero. */
+  orden?: OrdenProductos;
 };
+
+/** asc: nombre de A a Z; desc: de Z a A. */
+export type OrdenProductos = "asc" | "desc";
 
 export type ListProductosResult = {
   registros: ProductoItem[];
